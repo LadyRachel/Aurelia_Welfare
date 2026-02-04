@@ -1,0 +1,129 @@
+---
+title: "Aurelia Growth since aquiring"
+author: Rachel Parsons
+date: Feburary 3, 2026
+format: html
+editor: visual
+---
+```{r eval = FALSE}
+#read in packages
+install.packages("tidyverse")
+install.packages("here")
+library(tidyverse)
+library(here)
+```
+
+
+```{r}
+#load in the data
+#I need to make sure the CSV pushed to the repo
+library(readr)
+aurelia25 <- read_csv("Aurelia Protocols and Log - 2025Log (archive).csv")
+aurelia25
+```
+
+
+
+```{r}
+library(dplyr)
+library(lubridate)
+#change Date to mdy, Dish ID to factor, and polyp count to numeric
+aurelia25.sep <- aurelia25 %>%
+  mutate(
+    Date = mdy(Date),              # or mdy()/dmy() depending on format
+    `Dish ID` = as.factor(`Dish ID`),
+    `Polyp Count`= as.numeric(`Polyp Count`)
+  )
+```
+Hmm that has left me with a lot of NA becasue we used full words, "~" to indicate approximation and other messy data stuff... For now I am going to keep going and see what the graph looks like without considering those NA values
+```{r}
+#graph each dish 
+library(ggplot2)
+
+ggplot(aurelia25.sep,
+       aes(x = Date, y = `Polyp Count`, color = `Dish ID`, group = `Dish ID`)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  theme_classic() +
+  labs(y = "Polyp count per dish",
+       title = "Polyp counts through time by dish")
+```
+```{r}
+ggplot(aurelia25.sep,
+       aes(Date, `Polyp Count`)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~ `Dish ID`) +
+  theme_classic()
+```
+```{r}
+#cleaning the random dates???
+aurelia25.sep.date <- aurelia25.sep %>%
+  filter(Date >= as.Date("2025-01-01"))
+```
+
+
+```{r}
+#regraphing
+ggplot(aurelia25.sep.date,
+       aes(Date, `Polyp Count`)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~ `Dish ID`) +
+  theme_classic()
+```
+```{r}
+library(stringr)
+
+aurelia25.sep.date.dish <- aurelia25.sep.date %>%
+  filter(!is.na(`Dish ID`), `Dish ID` != "") %>% 
+  mutate(
+    `Dish ID` = str_trim(`Dish ID`),        # remove spaces
+    `Dish ID` = str_to_title(`Dish ID`)    # consistent capitalization
+  )
+
+```
+What even are these Dish ID titles...
+```{r}
+sort(unique(aurelia25.sep.date$`Dish ID`))
+
+```
+```{r}
+sort(unique(aurelia25.sep.date.dish$`Dish ID`))
+
+```
+```{r}
+#regraphing
+ggplot(aurelia25.sep.date.dish,
+       aes(x = Date, y = `Polyp Count`, color = `Dish ID`, group = `Dish ID`)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  theme_classic() +
+  labs(y = "Polyp count per dish",
+       title = "Polyp counts through time by dish")
+ggplot(aurelia25.sep.date.dish,
+       aes(Date, `Polyp Count`)) +
+  geom_line() +
+  geom_point() +
+  facet_wrap(~ `Dish ID`) +
+  theme_classic()
+```
+BIG SIGH... filter onCE MORE but limiting date...sooo close
+```{r}
+aurelia25.sep.date.dish.25 <- aurelia25.sep.date.dish %>%
+  filter(between(Date,
+                 as.Date("2025-01-01"),
+                 as.Date("2025-12-31")))
+```
+
+```{r}
+#whats it look likeee
+ggplot(aurelia25.sep.date.dish.25,
+       aes(x = Date, y = `Polyp Count`, color = `Dish ID`, group = `Dish ID`)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  theme_classic() +
+  labs(y = "Polyp count per dish",
+       title = "Polyp counts through time by dish")
+```
+
